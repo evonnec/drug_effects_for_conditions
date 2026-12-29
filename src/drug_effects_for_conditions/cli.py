@@ -198,8 +198,6 @@ def _dedupe_pharmacy(args: argparse.Namespace) -> int:
     for other in (input_path, output_path):
         if _same_file(rejects_path, other):
             raise _CliError(f"rejects file must be different from {other}")
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    rejects_path.parent.mkdir(parents=True, exist_ok=True)
     stats = dedupe_ndc_pharm_data(input_path, output_path, rejects_path, **options)
     print(_summary(stats, output_path, rejects=True), file=sys.stderr)
     if stats.rejected:

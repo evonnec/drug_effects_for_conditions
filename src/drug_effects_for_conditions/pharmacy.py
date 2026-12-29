@@ -91,6 +91,7 @@ def dedupe_ndc_pharm_data(
 ) -> CleanStats:
     """Clean `input_path`; write the result to `output_path` and invalid rows to `rejects_path`.
 
+    Missing output directories are created after the input passes validation.
     Both files get a header and are written atomically: a failed run leaves existing files as
     they were. `rejects_path` defaults to `<output stem>.rejects.csv` next to the output.
     Raises `ClaimsFileError` for a malformed input file and `ValueError` for `buckets < 1`.
@@ -105,8 +106,11 @@ def dedupe_ndc_pharm_data(
     check_buckets(buckets)
     out = Path(output_path)
     rejects_out = Path(rejects_path) if rejects_path is not None else default_rejects_path(out)
+    source = scan_pharmacy(input_path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    rejects_out.parent.mkdir(parents=True, exist_ok=True)
     with staged_outputs(out, rejects_out) as (clean_tmp, rejects_tmp), file_errors(input_path):
-        frame = empty_to_null(scan_pharmacy(input_path))
+        frame = empty_to_null(source)
         normalized, rejects = _split_pharmacy(frame)
         blank = is_blank_expr()
         counts = frame.select(
