@@ -310,15 +310,21 @@ def test_output_side_file_not_found_does_not_blame_the_input(
     assert "input file not found" not in capsys.readouterr().err
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="#21: a failed run still creates OUTPUT's parent directories",
-)
 def test_failed_run_creates_no_directories(
     tmp_path: Path, assert_clean_failure: CleanFailure
 ) -> None:
     src = tmp_path / "in.csv"
     src.write_text("a,b\n1,2\n")  # rejected by the header check, before anything is written
     assert_clean_failure(run_cli(src, tmp_path / "new" / "dir" / "out.csv"))
+    assert files_in(tmp_path) == ["in.csv"]
+
+
+def test_short_row_creates_no_rejects_directory(
+    tmp_path: Path, assert_clean_failure: CleanFailure
+) -> None:
+    src = tmp_path / "in.csv"
+    src.write_text(HEADER + "1,2\n")
+    rejects = tmp_path / "new" / "dir" / "bad.csv"
+    argv = ["dedupe-pharmacy", "--rejects", str(rejects), str(src), str(tmp_path / "out.csv")]
+    assert_clean_failure(cli.main(argv))
     assert files_in(tmp_path) == ["in.csv"]
